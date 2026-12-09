@@ -1,0 +1,71 @@
+[build-system]
+requires = ["hatchling", "uv-dynamic-versioning"]
+build-backend = "hatchling.build"
+
+[project]
+name = "accel_amadeus"
+description = "Amadeus support for accelerator"
+authors = [
+  {name = "Mike Conway", email = "mike.conway@nih.gov"},
+]
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["version"]
+
+dependencies = [
+  "accelerator-core @ git+https://github.com/NIEHS/accelerator-core@develop",
+  "hew-data-commons-model @ git+https://github.com/NIEHS/HEW_Catalog_Data_Model@develop",
+  "jsonschema >=4.23",
+  "linkml-runtime >=1.10.0",
+  "PyYAML >=6.0.1"
+]
+
+[dependency-groups]
+dev = [
+    "linkml>=1.9.3",
+    "pytest>=8"
+    # backend round-trip: generated DDL loaded into both engines (scripts/load_and_query.py)
+]
+
+# See https://hatch.pypa.io/latest/config/build/#file-selection for how to
+# explicitly include files other than default into the build distributions.
+
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+# Ref.: https://github.com/ninoseki/uv-dynamic-versioning/
+[tool.uv-dynamic-versioning]
+vcs = "git"
+style = "pep440"
+fallback-version = "0.0.0"
+
+# Ref.: https://docs.pytest.org/en/stable/reference/reference.html#configuration-options
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# Set oldest supported Python version
+target-version = "py311"
+
+[tool.hatch.build.targets.wheel]
+packages = ["accel_amadeus"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "accel_amadeus",
+  "tests",
+  "README.md",
+  "LICENSE",
+  "pyproject.toml",
+]
+
+[tool.typos.files]
+extend-exclude = [
+  "LICENSE",
+  "uv.lock",
+  "pyproject.toml"
+]
