@@ -351,7 +351,12 @@ def _map_geospatial_fields(
         temporal_support: dict[str, Any] = {
             "temporal_resolution": temporal_resolution.strip()
         }
-        for key in ("temporal_alignment", "day_boundary_convention", "calendar"):
+        for key in (
+            "temporal_alignment",
+            "day_boundary_convention",
+            "calendar",
+            "timezone",
+        ):
             _copy_if_present(product, temporal_support, key, key)
         result["temporal_support"] = temporal_support
     for key in ("update_cadence_iso", "typical_latency_iso"):

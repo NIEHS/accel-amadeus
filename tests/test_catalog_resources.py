@@ -22,12 +22,12 @@ def test_global_catalog_yaml_files_convert_to_hew_jsonld(
 
     catalog = load_catalog(catalog_path)
     documents = convert_catalog_file(
-        catalog_path, resource_class="DatasetResource"
+        catalog_path, resource_class="GeospatialResource"
     )
 
     assert catalog["data_sources"]
     assert catalog["products"]
     assert any(product["id"] == expected_product_id for product in catalog["products"])
     assert len(documents) == len(catalog["products"])
-    assert all(document["@type"] == "DatasetResource" for document in documents)
+    assert all(document["@type"] == "GeospatialResource" for document in documents)
     assert any(document["id"] == expected_product_id for document in documents)

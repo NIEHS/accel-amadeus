@@ -35,6 +35,7 @@ products:
   temporal_resolution_iso: P1D
   temporal_alignment: interval
   day_boundary_convention: local_midnight
+  timezone: station-local standard time (varies by monitor)
   calendar: gregorian
   access_url: https://aqs.epa.gov/aqsweb/airdata/
   amadeus_dataset_name: aqs
@@ -90,6 +91,7 @@ products:
   temporal_resolution_iso: P1D
   temporal_alignment: interval
   day_boundary_convention: local_midnight
+  timezone: station-local standard time (varies by monitor)
   calendar: gregorian
   access_url: https://aqs.epa.gov/aqsweb/airdata/
   amadeus_dataset_name: aqs
@@ -145,6 +147,7 @@ products:
   temporal_resolution_iso: P1D
   temporal_alignment: interval
   day_boundary_convention: local_midnight
+  timezone: station-local standard time (varies by monitor)
   calendar: gregorian
   access_url: https://aqs.epa.gov/aqsweb/airdata/
   amadeus_dataset_name: aqs
@@ -200,6 +203,7 @@ products:
   temporal_resolution_iso: P1D
   temporal_alignment: interval
   day_boundary_convention: local_midnight
+  timezone: station-local standard time (varies by monitor)
   calendar: gregorian
   access_url: https://aqs.epa.gov/aqsweb/airdata/
   amadeus_dataset_name: aqs
@@ -255,6 +259,7 @@ products:
   temporal_resolution_iso: P1D
   temporal_alignment: interval
   day_boundary_convention: local_midnight
+  timezone: station-local standard time (varies by monitor)
   calendar: gregorian
   access_url: https://aqs.epa.gov/aqsweb/airdata/
   amadeus_dataset_name: aqs
@@ -310,6 +315,7 @@ products:
   temporal_resolution_iso: P1D
   temporal_alignment: interval
   day_boundary_convention: local_midnight
+  timezone: station-local standard time (varies by monitor)
   calendar: gregorian
   access_url: https://aqs.epa.gov/aqsweb/airdata/
   amadeus_dataset_name: aqs
@@ -365,6 +371,7 @@ products:
   temporal_resolution_iso: P1D
   temporal_alignment: interval
   day_boundary_convention: local_midnight
+  timezone: station-local standard time (varies by monitor)
   calendar: gregorian
   access_url: https://aqs.epa.gov/aqsweb/airdata/
   amadeus_dataset_name: aqs
