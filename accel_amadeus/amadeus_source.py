@@ -27,7 +27,7 @@ from accel_amadeus.catalog import (
 
 
 class AmadeusAccelSource(AccelIngestComponent):
-    """Convert each YAML file in a directory into one Accelerator ingest record."""
+    """Convert each YAML file into one Accelerator ingest record."""
 
     def __init__(
         self,
@@ -61,22 +61,37 @@ class AmadeusAccelSource(AccelIngestComponent):
         if not files:
             raise CatalogError(f"No YAML catalog files found in {directory}")
 
-        records = []
-        for path in files:
-            relative_path = path.relative_to(directory).as_posix()
-            try:
-                resources = AmadeusCatalog.convert_file(
-                    path, resource_class=resource_class
-                )
-            except (CatalogError, yaml.YAMLError) as exc:
-                raise CatalogError(f"Unable to convert {path}: {exc}") from exc
-            records.append(
-                {
-                    "source_file": relative_path,
-                    "resources": resources,
-                }
+        return [
+            AmadeusAccelSource.parse_file(
+                path,
+                source_file=path.relative_to(directory).as_posix(),
+                resource_class=resource_class,
             )
-        return records
+            for path in files
+        ]
+
+    @staticmethod
+    def parse_file(
+        identifier: str | Path,
+        *,
+        source_file: str | None = None,
+        resource_class: ResourceClass = "GeospatialResource",
+    ) -> dict[str, Any]:
+        """Return one converted resource structure for a YAML file."""
+        path = Path(identifier)
+        if not path.is_file() or path.suffix.lower() not in {".yaml", ".yml"}:
+            raise CatalogError(f"Catalog YAML file does not exist: {path}")
+
+        try:
+            resources = AmadeusCatalog.convert_file(
+                path, resource_class=resource_class
+            )
+        except (CatalogError, yaml.YAMLError) as exc:
+            raise CatalogError(f"Unable to convert {path}: {exc}") from exc
+        return {
+            "source_file": source_file or path.name,
+            "resources": resources,
+        }
 
     def _wrap_record(
         self,
@@ -127,11 +142,31 @@ class AmadeusAccelSource(AccelIngestComponent):
     def ingest_single(
         self, identifier: str, additional_parameters: dict[str, Any]
     ) -> IngestPayload:
-        """Ingest every YAML file in the supplied directory."""
-        directory = Path(identifier)
-        records = self.parse_directory(
-            directory, resource_class=self.resource_class
-        )
+        """Ingest a YAML file or every YAML file in a supplied directory."""
+        source_path = Path(identifier)
+        if source_path.is_file():
+            directory = Path(
+                additional_parameters.get("catalog_directory", source_path.parent)
+            )
+            try:
+                relative_path = source_path.relative_to(directory).as_posix()
+            except ValueError as exc:
+                raise CatalogError(
+                    f"Catalog YAML file {source_path} is outside {directory}"
+                ) from exc
+            records = [
+                self.parse_file(
+                    source_path,
+                    source_file=relative_path,
+                    resource_class=self.resource_class,
+                )
+            ]
+        else:
+            directory = source_path
+            records = self.parse_directory(
+                directory, resource_class=self.resource_class
+            )
+
         extract_date = datetime.now(timezone.utc).isoformat()
         self.ingest_source_descriptor.submit_date = (
             self.ingest_source_descriptor.submit_date or extract_date
@@ -140,8 +175,12 @@ class AmadeusAccelSource(AccelIngestComponent):
 
         ingest_payload = IngestPayload(self.ingest_source_descriptor)
         for record in records:
-            source_path = directory / record["source_file"]
-            wrapped_record = self._wrap_record(record, source_path, extract_date)
+            record_path = (
+                source_path
+                if source_path.is_file()
+                else directory / record["source_file"]
+            )
+            wrapped_record = self._wrap_record(record, record_path, extract_date)
             self.report_individual(
                 ingest_payload,
                 record["source_file"],

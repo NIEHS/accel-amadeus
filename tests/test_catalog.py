@@ -240,6 +240,35 @@ def test_amadeus_source_emits_wrapped_record_per_yaml_file(daymet_catalog, tmp_p
     )
 
 
+def test_amadeus_source_ingests_one_yaml_file(daymet_catalog, tmp_path):
+    source_dir = tmp_path / "catalogs"
+    source_file = source_dir / "nested" / "catalog.yaml"
+    source_file.parent.mkdir(parents=True)
+    source_file.write_text(yaml.safe_dump(daymet_catalog), encoding="utf-8")
+
+    descriptor = IngestSourceDescriptor()
+    descriptor.ingest_identifier = "amadeus-single-file-test"
+    descriptor.ingest_type = "amadeus"
+    descriptor.schema_version = "1.0"
+    source = AmadeusAccelSource(
+        descriptor,
+        DirectXcomPropsResolver(
+            temp_files_supported=False,
+            temp_files_location=None,
+        ),
+    )
+
+    payload = source.ingest_single(
+        str(source_file), {"catalog_directory": str(source_dir)}
+    )
+
+    assert payload.ingest_successful
+    assert len(payload.payload) == 1
+    assert payload.payload[0]["data"]["source_file"] == "nested/catalog.yaml"
+    assert descriptor.ingest_item_id == "nested/catalog.yaml"
+    assert descriptor.ingest_link == str(source_dir)
+
+
 def test_directory_merges_source_and_product_yaml(daymet_catalog, tmp_path):
     source_dir = tmp_path / "catalog_sources"
     source_dir.mkdir()
