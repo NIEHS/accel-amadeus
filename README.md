@@ -37,12 +37,11 @@ timezone, so incomplete records fail with an actionable validation error.
 ## Accelerator ingestion
 
 `AmadeusAccelSource` reads a YAML file or a directory recursively and creates
-one Accelerator generic record per YAML file. Each record's `data` contains the
-relative source filename and the JSON-LD resources converted from that file;
-submission and technical metadata are added by the source component. Unlike
-the CLI directory conversion, source ingestion converts YAML files
-independently, so each file must contain the catalog sections needed by its
-products.
+one Accelerator generic record per converted resource. Each record's `data`
+contains that resource's JSON-LD document directly; the relative source
+filename is retained in technical metadata. Unlike the CLI directory
+conversion, source ingestion converts YAML files independently, so each file
+must contain the catalog sections needed by its products.
 
 ```python
 from accel_amadeus import AmadeusAccelSource

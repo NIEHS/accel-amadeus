@@ -219,12 +219,18 @@ def test_amadeus_source_emits_wrapped_record_per_yaml_file(daymet_catalog, tmp_p
 
     assert payload.ingest_successful
     assert len(payload.payload) == 2
-    assert [item["data"]["source_file"] for item in payload.payload] == [
-        "first.yaml",
-        "nested/second.yml",
+    assert [item["data"]["id"] for item in payload.payload] == [
+        "amadeus:product/daymet_v4_daily",
+        "amadeus:product/daymet_v4_daily",
     ]
     assert all(
-        item["data"]["resources"][0]["id"] == "amadeus:product/daymet_v4_daily"
+        item["technical_metadata"]["original_source_identifier"] == source_file
+        for item, source_file in zip(
+            payload.payload, ("first.yaml", "nested/second.yml")
+        )
+    )
+    assert all(
+        "resources" not in item["data"] and "source_file" not in item["data"]
         for item in payload.payload
     )
     assert payload.payload[0]["submission"]["submitter_name"] == "Catalog test"
@@ -264,9 +270,39 @@ def test_amadeus_source_ingests_one_yaml_file(daymet_catalog, tmp_path):
 
     assert payload.ingest_successful
     assert len(payload.payload) == 1
-    assert payload.payload[0]["data"]["source_file"] == "nested/catalog.yaml"
-    assert descriptor.ingest_item_id == "nested/catalog.yaml"
+    assert payload.payload[0]["data"]["id"] == "amadeus:product/daymet_v4_daily"
+    assert descriptor.ingest_item_id == (
+        "nested/catalog.yaml:amadeus:product/daymet_v4_daily"
+    )
     assert descriptor.ingest_link == str(source_dir)
+
+
+def test_amadeus_source_emits_one_record_per_resource_in_yaml(daymet_catalog, tmp_path):
+    source_file = tmp_path / "catalog.yaml"
+    second_product = dict(daymet_catalog["products"][0])
+    second_product["id"] = "amadeus:product/daymet_v4_monthly"
+    second_product["name"] = "daymet_v4_monthly"
+    daymet_catalog["products"].append(second_product)
+    source_file.write_text(yaml.safe_dump(daymet_catalog), encoding="utf-8")
+
+    descriptor = IngestSourceDescriptor()
+    descriptor.ingest_identifier = "amadeus-multiple-resources-test"
+    source = AmadeusAccelSource(
+        descriptor,
+        DirectXcomPropsResolver(
+            temp_files_supported=False,
+            temp_files_location=None,
+        ),
+    )
+
+    payload = source.ingest_single(str(source_file), {})
+
+    assert payload.ingest_successful
+    assert [item["data"]["id"] for item in payload.payload] == [
+        "amadeus:product/daymet_v4_daily",
+        "amadeus:product/daymet_v4_monthly",
+    ]
+    assert all("resources" not in item["data"] for item in payload.payload)
 
 
 def test_directory_merges_source_and_product_yaml(daymet_catalog, tmp_path):

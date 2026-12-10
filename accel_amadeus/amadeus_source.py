@@ -95,14 +95,15 @@ class AmadeusAccelSource(AccelIngestComponent):
 
     def _wrap_record(
         self,
-        record: dict[str, Any],
+        resource: dict[str, Any],
+        source_file: str,
         source_path: Path,
         extract_date: str,
     ) -> dict[str, Any]:
         descriptor = self.ingest_source_descriptor
         checksum = hashlib.sha256(source_path.read_bytes()).hexdigest()
         return self.template_processor.render_generic(
-            record,
+            resource,
             submission={
                 "submitter_name": descriptor.submitter_name or "",
                 "submitter_email": descriptor.submitter_email or "",
@@ -116,7 +117,7 @@ class AmadeusAccelSource(AccelIngestComponent):
                 "target_schema_type": descriptor.ingest_type or "",
                 "target_schema_version": descriptor.schema_version or "",
                 "original_source_type": "amadeus_catalog_yaml",
-                "original_source_identifier": record["source_file"],
+                "original_source_identifier": source_file,
                 "original_source_link": str(source_path),
                 "additional_data": [],
                 "history": [
@@ -174,17 +175,23 @@ class AmadeusAccelSource(AccelIngestComponent):
         self.ingest_source_descriptor.ingest_link = str(directory)
 
         ingest_payload = IngestPayload(self.ingest_source_descriptor)
-        for record in records:
+        for file_record in records:
             record_path = (
                 source_path
                 if source_path.is_file()
-                else directory / record["source_file"]
+                else directory / file_record["source_file"]
             )
-            wrapped_record = self._wrap_record(record, record_path, extract_date)
-            self.report_individual(
-                ingest_payload,
-                record["source_file"],
-                wrapped_record,
-            )
+            for resource in file_record["resources"]:
+                wrapped_record = self._wrap_record(
+                    resource,
+                    file_record["source_file"],
+                    record_path,
+                    extract_date,
+                )
+                self.report_individual(
+                    ingest_payload,
+                    f"{file_record['source_file']}:{resource['id']}",
+                    wrapped_record,
+                )
         ingest_payload.ingest_successful = True
         return ingest_payload
